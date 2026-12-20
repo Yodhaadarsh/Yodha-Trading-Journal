@@ -8,11 +8,19 @@ import {
 } from 'recharts';
 import {
   Activity, LayoutDashboard, BookOpen, ChartNoAxesCombined, Brain,
-  Settings, Plus, LogOut, RefreshCw, Upload, Trash2, Search, ShieldCheck
+  Settings, Plus, LogOut, RefreshCw, Upload, Trash2, Search, ShieldCheck, Info
 } from 'lucide-react';
 import './style.css';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+// API endpoint selection:
+// - Local Vite development uses the local Express server by default.
+// - The deployed website uses the Render API by default.
+// - VITE_API_URL can explicitly override either endpoint when needed.
+const API = (import.meta.env.VITE_API_URL || (
+  import.meta.env.DEV
+    ? 'http://localhost:4000'
+    : 'https://yodha-trading-api.onrender.com'
+)).replace(/\/$/, '');
 
 const mistakes = [
   'Clean', 'FOMO / Chasing', 'Late Entry', 'Early Entry',
@@ -435,7 +443,7 @@ function App() {
     return (
       <div className="auth">
         <div className="authbox">
-          <img className="brandmark auth-logo" src="/yodha-logo.webp" alt="YODHA warrior emblem" />
+          <img className="brandmark auth-logo" src="/yodha-logo.webp" alt="YODHA Trading Journal logo" />
 
           <p className="eyebrow">YOUR EDGE. YOUR DISCIPLINE.</p>
 
@@ -560,6 +568,26 @@ function App() {
 
           {notice && <p className="error">{notice}</p>}
         </div>
+
+        <section className="about-public">
+          <div className="about-public-inner">
+            <p className="eyebrow">GET TO KNOW YODHA</p>
+            <h2>One place to understand your trading.</h2>
+            <p className="about-lead">YODHA Trading Journal helps traders record decisions, review execution and learn from their own trading history. It is built for more disciplined trading — not promises of guaranteed profits.</p>
+            <div className="about-roadmap"><b>More powerful tools are on the way.</b><p>AI-powered trade insights and Groww integration are currently in development and are planned for upcoming YODHA updates.</p></div>
+            <div className="about-feature-grid">
+              <article><span>01</span><h3>Trade Journal</h3><p>Record entries, exits, quantity, charges, stop-loss, targets, setup, mood and notes.</p></article>
+              <article><span>02</span><h3>Performance Dashboard</h3><p>See net P&amp;L, win rate, profit factor, trade count, equity curve and key averages.</p></article>
+              <article><span>03</span><h3>Analytics</h3><p>Review performance trends, realised results and recurring patterns in your trades.</p></article>
+              <article><span>04</span><h3>Mistake Tracker</h3><p>Tag behaviours such as FOMO, revenge trading, overtrading, poor exits and risk-limit breaches.</p></article>
+              <article><span>05</span><h3>AI Trading Coach <em className="about-coming-soon">COMING SOON</em></h3><p>AI-powered trade reviews, behavioural insights and personalised improvement suggestions are planned for a future YODHA update.</p></article>
+              <article><span>06</span><h3>CSV Import &amp; F&amp;O Records</h3><p>Import supported CSV trade records and journal equity, futures and options details, including trading costs.</p></article>
+              <article><span>07</span><h3>Groww Integration <em className="about-coming-soon">COMING SOON</em></h3><p>Groww order-history integration is planned to make importing and reviewing your trades easier in a future update.</p></article>
+            </div>
+            <div className="about-how"><div><p className="eyebrow">HOW IT WORKS</p><h3>Record. Review. Improve.</h3></div><ol><li><b>Record</b><span>Capture the trade plan and execution details.</span></li><li><b>Review</b><span>Study outcomes, charts and mistakes.</span></li><li><b>Improve</b><span>Use your journal evidence to refine your process.</span></li></ol></div>
+            <p className="about-disclaimer"><b>Important:</b> YODHA is a trading journal and educational analysis tool. It does not execute trades, guarantee returns, or provide personalised investment advice or assured buy/sell signals. Trading involves risk; verify imported data and make independent decisions.</p>
+          </div>
+        </section>
       </div>
     );
   }
@@ -572,7 +600,8 @@ function App() {
     ['Analytics', ChartNoAxesCombined],
     ['Mistake Tracker', Brain],
     ['AI Coach', Activity],
-    ['Settings', Settings]
+    ['Settings', Settings],
+    ['About YODHA', Info]
   ];
 
   const money = n =>
@@ -584,7 +613,7 @@ function App() {
     <div className="app">
       <aside>
         <div className="logo">
-          <img className="brandmark small sidebar-logo" src="/yodha-logo.webp" alt="YODHA warrior emblem" />
+          <img className="brandmark small sidebar-logo" src="/yodha-logo.webp" alt="YODHA Trading Journal logo" />
           <div>
             <b>YODHA</b>
             <small>TRADING JOURNAL</small>
@@ -963,6 +992,37 @@ function App() {
                 )}
               </div>
             )}
+          </section>
+        )}
+
+        {/* ================= ABOUT YODHA ================= */}
+
+        {page === 'About YODHA' && (
+          <section className="about-page">
+            <div className="about-hero panel">
+              <p className="eyebrow">YOUR EDGE. YOUR DISCIPLINE.</p>
+              <h1>YODHA <em>Trading Journal</em></h1>
+              <p>Turn every trade into useful data. Build a process you can review, measure and improve.</p>
+            </div>
+            <div className="about-intro panel">
+              <h3>What is YODHA?</h3>
+              <p>YODHA is a personal trading journal and performance-review workspace for traders who want to understand not only how much they made or lost, but also how they traded. It brings trade records, performance analytics, mistake tracking and structured trade reviews together in one place.</p>
+              <p>It is designed with Indian market participants in mind, including NIFTY, BANKNIFTY and SENSEX traders, and supports recording equity, futures and options trade details.</p>
+            </div>
+            <div className="about-feature-grid about-app-grid">
+              <article><span>01</span><h3>Dashboard</h3><p>At-a-glance net P&amp;L, win rate, profit factor, total trades, open positions, equity curve and trading snapshot.</p></article>
+              <article><span>02</span><h3>Trade Log</h3><p>Add, search, review and delete trade records. Capture instrument, direction, prices, quantity, dates, charges, stop-loss, target, setup, mood and notes.</p></article>
+              <article><span>03</span><h3>Analytics</h3><p>Study realised P&amp;L, performance curves, expectancy, profit factor and most-recorded mistakes.</p></article>
+              <article><span>04</span><h3>Mistake Tracker</h3><p>Use a detailed mistake library to identify repeated execution and behavioural issues, then monitor their frequency.</p></article>
+              <article><span>05</span><h3>AI Trading Coach <em className="about-coming-soon">COMING SOON</em></h3><p>AI-powered trade reviews, behavioural insights and improvement suggestions are planned for a future update. This will be an analysis tool, not a signal service.</p></article>
+              <article><span>06</span><h3>CSV Import</h3><p>Import supported CSV trade rows to reduce manual entry. Always verify mapped fields and imported values.</p></article>
+              <article><span>07</span><h3>Groww Integration <em className="about-coming-soon">COMING SOON</em></h3><p>Groww order-history import is in development and planned for an upcoming update, subject to broker API access and integration testing.</p></article>
+              <article><span>08</span><h3>Futures &amp; Options Fields</h3><p>Record option type, strike, expiry, lot size, index, side and trading costs alongside your trade notes.</p></article>
+              <article><span>09</span><h3>Account &amp; Security</h3><p>Email/password registration with email verification, Google sign-in when configured, and authenticated access to personal journal data.</p></article>
+            </div>
+            <div className="about-roadmap"><b>What is coming next?</b><p>AI-powered trade insights and Groww integration are in development and will be introduced in upcoming updates after testing.</p></div>
+            <div className="about-how panel"><p className="eyebrow">THE YODHA PROCESS</p><h3>Record. Review. Improve.</h3><ol><li><b>Record every trade</b><span>Capture the plan, risk, execution and outcome.</span></li><li><b>Review the evidence</b><span>Use your journal, analytics and mistake history to see what is happening.</span></li><li><b>Improve your process</b><span>Set a specific lesson for the next session and measure whether your behaviour changes.</span></li></ol></div>
+            <div className="about-disclaimer"><b>Risk disclaimer:</b> YODHA is a record-keeping, analytics and educational review tool. It is not a broker, does not place trades, does not guarantee profits and does not provide personalised investment advice or guaranteed buy/sell calls. Markets involve risk, and users are responsible for their trading decisions. Imported broker data may require manual reconciliation.</div>
           </section>
         )}
 

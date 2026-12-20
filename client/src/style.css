@@ -136,3 +136,37 @@ td small { color: #998e7d; }
   flex-direction: column;
   align-items: center;
 }
+
+/* YODHA public introduction and About page */
+.auth { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:34px; padding:34px 20px 56px; }
+.authbox { width:min(520px,100%); }
+.about-public { width:min(1100px,100%); padding:12px 0 20px; }
+.about-public-inner { width:100%; }
+.about-public h2 { max-width:760px; color:#f2dfb9; font-size:clamp(25px,4vw,38px); line-height:1.15; margin:10px 0 12px; }
+.about-lead { max-width:850px; color:#b9ad9a; font-size:14px; line-height:1.85; }
+.about-feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:22px 0; }
+.about-feature-grid article { min-width:0; padding:20px; border:1px solid #443723; border-radius:12px; background:linear-gradient(145deg,#191611,#100f0d); }
+.about-feature-grid article>span { color:#c39a55; font:11px 'DM Mono',monospace; letter-spacing:1.5px; }
+.about-feature-grid h3 { color:#f0d9a9; font-size:15px; margin:12px 0 8px; }
+.about-feature-grid article p,.about-how li span { color:#aa9f8f; font-size:12px; line-height:1.75; margin:0; }
+.about-coming-soon { display:inline-block; margin-left:5px; color:#d7b36f; font-size:8px; font-style:normal; letter-spacing:.8px; vertical-align:middle; }
+.about-roadmap { margin:20px 0; padding:18px 20px; border:1px solid #604a29; border-radius:11px; background:#21190f; color:#ead4a8; line-height:1.7; }
+.about-roadmap p { margin:6px 0 0; color:#b9ad9a; font-size:12px; }
+.about-how { display:grid; grid-template-columns:.8fr 1.2fr; gap:25px; align-items:start; margin:22px 0; padding:22px; border:1px solid #443723; border-radius:12px; background:#14120f; }
+.about-how h3 { color:#f0d9a9; font-size:20px; margin:8px 0; }
+.about-how ol { display:grid; gap:13px; margin:0; padding-left:20px; }
+.about-how li { padding-left:5px; color:#d8b978; }
+.about-how li b,.about-how li span { display:block; }
+.about-how li b { color:#ead8b7; font-size:12px; margin-bottom:3px; }
+.about-disclaimer { padding:16px 18px; border-left:3px solid #b78b45; background:#17130e; color:#a99d8b; font-size:11px; line-height:1.8; }
+.about-page { display:grid; gap:16px; }
+.about-page .about-hero { padding:32px; background:radial-gradient(ellipse at 85% 0,#3a2a16,transparent 55%),#15120e; border-color:#5a4528; }
+.about-hero h1 { color:#f2dfb9; font-size:clamp(27px,4vw,42px); margin:8px 0; }
+.about-hero h1 em { display:block; color:#d6ad62; font-style:normal; }
+.about-hero>p:last-child,.about-intro p { color:#b7aa96; font-size:13px; line-height:1.85; }
+.about-intro h3 { color:#f0d9a9; }
+.about-app-grid { margin:0; }
+.about-how.panel { margin:0; }
+@media(max-width:800px) { .about-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .about-how { grid-template-columns:1fr; } }
+@media(max-width:560px) { .auth { padding:18px 13px 36px; gap:24px; } .authbox { padding:25px 19px; } .about-feature-grid { grid-template-columns:1fr; } .about-feature-grid article { padding:17px; } .about-page .about-hero { padding:22px; } }
+
