@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { createRoot } from 'react-dom/client';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import {
@@ -52,6 +53,7 @@ function App() {
   const [user, setUser] = useState('');
   const [page, setPage] = useState('Dashboard');
   const [trades, setTrades] = useState([]);
+  const [selectedTradeIds, setSelectedTradeIds] = useState([]);
   const [stats, setStats] = useState({});
   const [modal, setModal] = useState(false);
   const [review, setReview] = useState(null);
@@ -343,6 +345,46 @@ function App() {
     }
   }
 
+  function toggleTradeSelection(id, checked) {
+    setSelectedTradeIds(current => checked
+      ? [...new Set([...current, String(id)])]
+      : current.filter(x => x !== String(id))
+    );
+  }
+
+  function toggleAllVisibleTrades(checked) {
+    const visibleIds = filtered.map(t => String(t.id));
+    setSelectedTradeIds(current => checked
+      ? [...new Set([...current, ...visibleIds])]
+      : current.filter(id => !visibleIds.includes(id))
+    );
+  }
+
+  async function deleteSelectedTrades() {
+    const ids = selectedTradeIds.filter(id => trades.some(t => String(t.id) === id));
+    if (!ids.length) return;
+    if (!confirm(`Delete ${ids.length} selected trade${ids.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+
+    try {
+      setBusy(true);
+      const results = await Promise.allSettled(ids.map(id =>
+        api('/api/trades/' + encodeURIComponent(id), { method: 'DELETE' })
+      ));
+      const failed = results.filter(r => r.status === 'rejected');
+      const deleted = results.length - failed.length;
+      setSelectedTradeIds([]);
+      await load();
+      setNotice(failed.length
+        ? `${deleted} trade(s) deleted; ${failed.length} could not be deleted.`
+        : `${deleted} trade(s) deleted successfully.`
+      );
+    } catch (e) {
+      setNotice(e.message || 'Could not delete selected trades.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runReview(t) {
     try {
       const d = await api('/api/review', {
@@ -376,65 +418,252 @@ function App() {
   }
 
   async function importCSV(e) {
-    const f = e.target.files[0];
-    if (!f) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    const txt = await f.text();
-    const lines = txt.trim().split(/\r?\n/);
-    const head = lines.shift().split(',').map(x => x.trim().toLowerCase());
-
-    let n = 0;
-
-    for (const line of lines) {
-      const cells = line.split(',');
-
-      const row = Object.fromEntries(
-        head.map((h, i) => [
-          h,
-          (cells[i] || '').replace(/^"|"$/g, '')
-        ])
-      );
-
-      const instrument =
-        row.instrument ||
-        row.symbol ||
-        row.trading_symbol ||
-        row['trading symbol'];
-
-      const entry = Number(
-        row.entryprice ||
-        row.entry_price ||
-        row.buyprice ||
-        row.price
-      );
-
-      const qty = Number(row.quantity || row.qty);
-
-      if (!instrument || !entry || !qty) continue;
-
-      try {
-        await api('/api/trades', {
-          method: 'POST',
-          body: JSON.stringify({
-            instrument,
-            side: (row.side || row.transaction_type || 'BUY').toUpperCase(),
-            entryPrice: entry,
-            exitPrice: Number(row.exitprice || row.exit_price) || null,
-            quantity: qty,
-            charges: Number(row.charges || 0),
-            entryAt: row.date || new Date().toISOString(),
-            notes: 'Imported CSV'
-          })
-        });
-
-        n++;
-      } catch {
-        // Skip invalid CSV rows.
-      }
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['csv', 'xlsx', 'xls'].includes(extension)) {
+      setNotice('Please upload an Excel (.xlsx/.xls) or CSV (.csv) file.');
+      e.target.value = '';
+      return;
     }
 
-    setNotice(`${n} CSV rows imported. Please verify mapped fields.`);
-    load();
+    const parseCSVLine = (line) => {
+      const cells = [];
+      let value = '';
+      let quoted = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+
+        if (ch === '"') {
+          if (quoted && line[i + 1] === '"') {
+            value += '"';
+            i++;
+          } else {
+            quoted = !quoted;
+          }
+        } else if (ch === ',' && !quoted) {
+          cells.push(value.trim());
+          value = '';
+        } else {
+          value += ch;
+        }
+      }
+
+      cells.push(value.trim());
+      return cells;
+    };
+
+    const normalise = (value) =>
+      String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const number = (value) => {
+      const parsed = Number(String(value ?? '').replace(/[,₹\s]/g, ''));
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+
+    try {
+      let text;
+      if (extension === 'csv') {
+        text = (await file.text()).replace(/^\uFEFF/, '');
+      } else {
+        const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+        // Groww F&O workbooks commonly have a first "Trade Level" summary
+        // sheet and a second "Contract Level" sheet containing the actual
+        // realised contract rows. Prefer the sheet with the recognised
+        // contract headers instead of blindly importing the first sheet.
+        const sheetTexts = workbook.SheetNames
+          .filter(name => workbook.Sheets[name])
+          .map(name => ({
+            name,
+            text: XLSX.utils.sheet_to_csv(workbook.Sheets[name], { blankrows: false })
+          }))
+          .filter(sheet => sheet.text.trim());
+
+        if (!sheetTexts.length) {
+          throw new Error('The Excel workbook has no readable data.');
+        }
+
+        const hasGrowwContractHeaders = (csvText) => {
+          const rows = csvText.split(/\\r?\\n/);
+          return rows.some(line => {
+            const h = parseCSVLine(line).map(normalise);
+            return h.includes('scripname') &&
+              h.includes('quantity') &&
+              h.includes('avgbuyprice') &&
+              h.includes('avgsellprice');
+          });
+        };
+
+        const selectedSheet = sheetTexts.find(sheet =>
+          hasGrowwContractHeaders(sheet.text)
+        ) || sheetTexts.find(sheet => {
+          const rows = sheet.text.split(/\\r?\\n/);
+          return rows.some(line => {
+            const h = parseCSVLine(line).map(normalise);
+            return h.some(x => ['instrument', 'symbol', 'tradingsymbol'].includes(x)) &&
+              h.some(x => ['entryprice', 'entry', 'buyprice', 'price'].includes(x)) &&
+              h.some(x => ['quantity', 'qty'].includes(x));
+          });
+        }) || sheetTexts[0];
+
+        text = selectedSheet.text;
+      }
+      const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+      let imported = 0;
+      let failed = 0;
+      let format = 'standard';
+      let section = 'Trade';
+
+      // Groww "Realised trades (contract level)" reports contain separate
+      // Futures/Options sections and do not include a trade date per contract.
+      const growwRows = [];
+      let headerIndexes = null;
+
+      for (const line of lines) {
+        const cells = parseCSVLine(line);
+        const first = String(cells[0] || '').trim().toLowerCase();
+
+        if (first === 'futures' || first === 'options') {
+          section = first.charAt(0).toUpperCase() + first.slice(1);
+          headerIndexes = null;
+          continue;
+        }
+
+        const headers = cells.map(normalise);
+        const scripIndex = headers.indexOf('scripname');
+        const qtyIndex = headers.indexOf('quantity');
+        const buyIndex = headers.indexOf('avgbuyprice');
+        const sellIndex = headers.indexOf('avgsellprice');
+
+        if (scripIndex !== -1 && qtyIndex !== -1 &&
+            buyIndex !== -1 && sellIndex !== -1) {
+          headerIndexes = {
+            scripIndex,
+            qtyIndex,
+            buyIndex,
+            sellIndex,
+            pnlIndex: headers.indexOf('realizedpnl')
+          };
+          format = 'groww-contract';
+          continue;
+        }
+
+        if (headerIndexes) {
+          const h = headerIndexes;
+          const instrument = cells[h.scripIndex]?.trim();
+          const quantity = number(cells[h.qtyIndex]);
+          const entryPrice = number(cells[h.buyIndex]);
+          const exitPrice = number(cells[h.sellIndex]);
+          const realisedPnl = h.pnlIndex >= 0 ? number(cells[h.pnlIndex]) : null;
+
+          if (!instrument || /^total$/i.test(instrument) ||
+              quantity === null || quantity <= 0 ||
+              entryPrice === null || exitPrice === null ||
+              entryPrice <= 0 || exitPrice <= 0) continue;
+
+          growwRows.push({
+            instrument,
+            quantity,
+            entryPrice,
+            exitPrice,
+            realisedPnl,
+            section
+          });
+        }
+      }
+
+      if (format === 'groww-contract') {
+        if (!growwRows.length) {
+          setNotice('Groww report detected, but no valid contract rows were found. Please check the CSV contents.');
+          return;
+        }
+
+        const periodMatch = file.name.match(/(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})/);
+        const periodNote = periodMatch
+          ? `Groww realised ${periodMatch[1]} to ${periodMatch[2]}`
+          : 'Groww realised contract-level report';
+
+        for (const row of growwRows) {
+          try {
+            await api('/api/trades', {
+              method: 'POST',
+              body: JSON.stringify({
+                instrument: row.instrument,
+                side: 'BUY',
+                entryPrice: row.entryPrice,
+                exitPrice: row.exitPrice,
+                quantity: row.quantity,
+                charges: 0,
+                entryAt: new Date().toISOString(),
+                notes: `${periodNote}; ${row.section}; contract-level import${row.realisedPnl !== null ? `; Groww reported P&L: ${row.realisedPnl}` : ''}`
+              })
+            });
+            imported++;
+          } catch {
+            failed++;
+          }
+        }
+
+        setNotice(
+          `${imported} Groww ${growwRows[0]?.section || ''} contract rows imported from ${extension.toUpperCase()}` +
+          `${failed ? `; ${failed} failed` : ''}. Note: this report has no individual execution dates or charges, so imported dates use today and charges are set to 0.`
+        );
+        await load();
+        e.target.value = '';
+        return;
+      }
+
+      // Standard trade CSV support.
+      const headerLineIndex = lines.findIndex(line => {
+        const h = parseCSVLine(line).map(normalise);
+        return h.some(x => ['instrument', 'symbol', 'tradingsymbol'].includes(x)) &&
+          h.some(x => ['entryprice', 'entry', 'buyprice', 'price'].includes(x)) &&
+          h.some(x => ['quantity', 'qty'].includes(x));
+      });
+
+      if (headerLineIndex < 0) {
+        setNotice('Could not recognise this file. Upload a trade-level Excel/CSV file or a Groww Realised trades (contract level) report.');
+        return;
+      }
+
+      const headers = parseCSVLine(lines[headerLineIndex]).map(normalise);
+      for (const line of lines.slice(headerLineIndex + 1)) {
+        const cells = parseCSVLine(line);
+        const row = Object.fromEntries(headers.map((key, i) => [key, cells[i] || '']));
+
+        const instrument = row.instrument || row.symbol || row.tradingsymbol;
+        const entry = number(row.entryprice || row.entry || row.buyprice || row.price);
+        const quantity = number(row.quantity || row.qty);
+        if (!instrument || entry === null || entry <= 0 || quantity === null || quantity <= 0) continue;
+
+        try {
+          await api('/api/trades', {
+            method: 'POST',
+            body: JSON.stringify({
+              instrument,
+              side: String(row.side || row.transactiontype || 'BUY').toUpperCase(),
+              entryPrice: entry,
+              exitPrice: number(row.exitprice || row.exit || row.sellprice),
+              quantity,
+              charges: number(row.charges) || 0,
+              entryAt: row.date || new Date().toISOString(),
+              notes: 'Imported CSV'
+            })
+          });
+          imported++;
+        } catch {
+          failed++;
+        }
+      }
+
+      setNotice(`${imported} rows imported from ${extension.toUpperCase()}${failed ? `; ${failed} failed` : ''}. Please verify mapped fields.`);
+      await load();
+      e.target.value = '';
+    } catch (error) {
+      setNotice(`Could not read Excel/CSV file: ${error.message || 'Unknown error'}`);
+    }
   }
 
   // ================= LOGIN / REGISTER / OTP SCREEN =================
@@ -820,10 +1049,10 @@ function App() {
 
               <div className="actions">
                 <label className="ghost upload">
-                  <Upload size={16} /> Import CSV
+                  <Upload size={16} /> Import Excel / CSV
                   <input
                     type="file"
-                    accept=".csv"
+                    accept=".csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
                     onChange={importCSV}
                   />
                 </label>
@@ -843,11 +1072,34 @@ function App() {
               />
             </div>
 
+            {filtered.length > 0 && (
+              <div className="actions" style={{ justifyContent: 'space-between', margin: '14px 0' }}>
+                <label className="muted" style={{ display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={filtered.length > 0 && filtered.every(t => selectedTradeIds.includes(String(t.id)))}
+                    onChange={e => toggleAllVisibleTrades(e.target.checked)}
+                  />
+                  Select all visible ({filtered.length})
+                </label>
+                <button
+                  className="danger"
+                  disabled={!selectedTradeIds.length || busy}
+                  onClick={deleteSelectedTrades}
+                  style={{ opacity: selectedTradeIds.length && !busy ? 1 : 0.5, cursor: selectedTradeIds.length && !busy ? 'pointer' : 'not-allowed' }}
+                >
+                  <Trash2 size={16} /> Delete selected ({selectedTradeIds.length})
+                </button>
+              </div>
+            )}
+
             <TradeTable
               trades={filtered}
               money={money}
               del={del}
               review={runReview}
+              selectedIds={selectedTradeIds}
+              onSelect={toggleTradeSelection}
             />
           </section>
         )}
@@ -1438,12 +1690,13 @@ function App() {
 
 // ================= TRADE TABLE =================
 
-function TradeTable({ trades, money, del, review }) {
+function TradeTable({ trades, money, del, review, selectedIds, onSelect }) {
   return (
     <div className="tablewrap">
       <table>
         <thead>
           <tr>
+            {onSelect && <th aria-label="Select trade" />}
             <th>Instrument</th>
             <th>Side</th>
             <th>Entry</th>
@@ -1458,6 +1711,16 @@ function TradeTable({ trades, money, del, review }) {
         <tbody>
           {trades.map(t => (
             <tr key={t.id}>
+              {onSelect && (
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${t.instrument} trade`}
+                    checked={(selectedIds || []).includes(String(t.id))}
+                    onChange={e => onSelect(t.id, e.target.checked)}
+                  />
+                </td>
+              )}
               <td>
                 <b>
                   {t.instrument}{' '}
