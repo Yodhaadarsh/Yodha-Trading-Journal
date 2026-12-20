@@ -121,3 +121,18 @@ td small { color: #998e7d; }
   .auth-logo { width: 100px; height: 100px; }
   .welcome { border-radius: 12px; }
 }
+
+.auth-logo {
+  display: block;
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+  margin: 0 auto 18px;
+  border-radius: 12px;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
