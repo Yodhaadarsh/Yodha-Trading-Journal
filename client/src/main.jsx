@@ -435,7 +435,7 @@ function App() {
     return (
       <div className="auth">
         <div className="authbox">
-          <div className="brandmark">Y</div>
+          <img className="brandmark auth-logo" src="/yodha-logo.webp" alt="YODHA warrior emblem" />
 
           <p className="eyebrow">YOUR EDGE. YOUR DISCIPLINE.</p>
 
@@ -584,7 +584,7 @@ function App() {
     <div className="app">
       <aside>
         <div className="logo">
-          <div className="brandmark small">Y</div>
+          <img className="brandmark small sidebar-logo" src="/yodha-logo.webp" alt="YODHA warrior emblem" />
           <div>
             <b>YODHA</b>
             <small>TRADING JOURNAL</small>
