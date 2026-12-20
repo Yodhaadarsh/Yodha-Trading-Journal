@@ -11,7 +11,6 @@ import crypto from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
 
 const app = express();
-
 app.use(helmet());
 const allowedOrigins = (
   process.env.CLIENT_ORIGIN || 'http://localhost:5173'
