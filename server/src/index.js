@@ -6,7 +6,6 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import OpenAI from 'openai';
-import nodemailer from 'nodemailer';
 import crypto from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
 
@@ -141,14 +140,6 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // ================= EMAIL OTP CONFIGURATION =================
 
-const otpMailer = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS
-  }
-});
-
 function hashOtp(otp) {
   return crypto
     .createHmac('sha256', secret)
@@ -157,8 +148,8 @@ function hashOtp(otp) {
 }
 
 async function sendVerificationOtp(user) {
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    throw new Error('Gmail SMTP is not configured in server/.env');
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+    throw new Error('Resend email configuration is missing. Add RESEND_API_KEY and RESEND_FROM_EMAIL to the server environment.');
   }
 
   const now = Date.now();
@@ -180,20 +171,42 @@ async function sendVerificationOtp(user) {
   await user.save();
 
   try {
-    await otpMailer.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      to: user.email,
-      subject: 'YODHA - Verify your email',
-      text: `Your YODHA verification OTP is ${otp}. It expires in 5 minutes. Do not share this code.`
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM_EMAIL,
+        to: [user.email],
+        subject: 'YODHA - Verify your email',
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;color:#222">
+            <h2>Welcome to YODHA Trading Journal</h2>
+            <p>Use this one-time password to verify your email address:</p>
+            <div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px 0">${otp}</div>
+            <p>This code expires in 5 minutes. Do not share it with anyone.</p>
+          </div>
+        `,
+        text: `Your YODHA verification OTP is ${otp}. It expires in 5 minutes. Do not share this code.`
+      })
     });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.message || result.error || `Resend API returned HTTP ${response.status}`);
+    }
+
+    console.log('Verification email accepted by Resend:', result.id || 'accepted');
   } catch (error) {
     user.emailOtpHash = null;
     user.emailOtpExpiresAt = null;
     await user.save();
 
-    console.error('Email sending failed:', error.message);
-
-    throw new Error('Unable to send verification email. Check SMTP configuration.');
+    console.error('Resend email failed:', error.message);
+    throw new Error('Unable to send verification email. Check Resend API key and verified sender domain.');
   }
 }
 
