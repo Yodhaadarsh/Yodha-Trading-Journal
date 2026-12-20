@@ -40,3 +40,11 @@ data/
 .DS_Store
 Thumbs.db
 .vscode/
+
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-yodhatradingjournal@gmail.com
+SMTP_PASS=your-Yodhaadarsh@trading
+SMTP_FROM=YODHA Trading Journal <no-reply@yodhatradingjournal@gmail.com>
