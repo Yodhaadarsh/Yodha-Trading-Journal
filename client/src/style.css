@@ -170,3 +170,150 @@ td small { color: #998e7d; }
 @media(max-width:800px) { .about-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .about-how { grid-template-columns:1fr; } }
 @media(max-width:560px) { .auth { padding:18px 13px 36px; gap:24px; } .authbox { padding:25px 19px; } .about-feature-grid { grid-template-columns:1fr; } .about-feature-grid article { padding:17px; } .about-page .about-hero { padding:22px; } }
 
+
+
+/* Centered About YODHA brand hero */
+.about-page .about-hero {
+  min-height: 390px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 42px 28px;
+  background:
+    radial-gradient(circle at 50% 12%, #59401f 0, #2a2014 23%, transparent 55%),
+    linear-gradient(145deg, #17130e, #100e0b 72%);
+  border-color: #72572f;
+  box-shadow: inset 0 1px 0 #ffffff0a, 0 18px 48px #0005;
+}
+.about-hero-logo {
+  display: block;
+  width: clamp(112px, 15vw, 168px);
+  height: clamp(112px, 15vw, 168px);
+  object-fit: contain;
+  border-radius: 22px;
+  margin: 0 auto 22px;
+  filter: drop-shadow(0 10px 24px #0009);
+}
+.about-page .about-hero .eyebrow {
+  margin: 0 0 12px;
+  text-align: center;
+  letter-spacing: 3px;
+  color: #d4b16f;
+}
+.about-page .about-hero h1 {
+  margin: 0;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(38px, 6vw, 66px);
+  line-height: 1.08;
+  letter-spacing: 3px;
+  font-weight: 800;
+  color: #fff0cf;
+  text-shadow: 0 3px 24px #d6ad6226;
+}
+.about-page .about-hero h1 em {
+  margin-top: 8px;
+  display: block;
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: clamp(25px, 4vw, 43px);
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  background: linear-gradient(90deg, #9c7136, #f3d58e, #c29348);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.about-page .about-hero > p:last-child {
+  max-width: 760px;
+  margin: 20px auto 0;
+  text-align: center;
+  color: #c1b39d;
+  font-size: 14px;
+  line-height: 1.8;
+}
+@media (max-width: 560px) {
+  .about-page .about-hero {
+    min-height: 330px;
+    padding: 30px 18px;
+  }
+  .about-hero-logo {
+    margin-bottom: 17px;
+  }
+  .about-page .about-hero h1 {
+    letter-spacing: 1.5px;
+  }
+}
+
+
+/* Full YODHA introduction on both login and sign-up landing states */
+.about-public { width:min(1100px,100%); padding:8px 0 28px; }
+.about-public-heading { text-align:center; max-width:900px; margin:0 auto 26px; }
+.about-public-heading .eyebrow { letter-spacing:2.5px; }
+.about-public-heading h2 { margin:12px auto; font-size:clamp(28px,4.2vw,46px); line-height:1.16; letter-spacing:-1px; color:#f5e7c9; }
+.about-public-heading h2 span { display:block; background:linear-gradient(90deg,#a77a37,#f1d28b,#c29248); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.about-public-heading .about-lead { margin:0 auto; max-width:820px; }
+.about-public-feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:26px 0; }
+.about-public-feature-grid article { min-width:0; padding:20px; border:1px solid #443723; border-radius:12px; background:linear-gradient(145deg,#191611,#100f0d); }
+.about-public-feature-grid article>span { color:#c39a55; font:11px 'DM Mono',monospace; letter-spacing:1.5px; }
+.about-public-feature-grid h3 { color:#f0d9a9; font-size:15px; margin:12px 0 8px; }
+.about-public-feature-grid article p { color:#aa9f8f; font-size:12px; line-height:1.75; margin:0; }
+.about-public-how { display:grid; grid-template-columns:.8fr 1.2fr; gap:25px; align-items:start; margin:22px 0; padding:24px; border:1px solid #554226; border-radius:12px; background:linear-gradient(145deg,#1b160f,#12100d); }
+.about-public-how h3 { color:#f0d9a9; font-size:24px; margin:8px 0; }
+.about-public-how p:not(.eyebrow) { color:#aa9f8f; font-size:12px; line-height:1.7; }
+.about-public-how ol { display:grid; gap:13px; margin:0; padding-left:20px; }
+.about-public-how li { padding-left:5px; color:#d8b978; }
+.about-public-how li b,.about-public-how li span { display:block; }
+.about-public-how li b { color:#ead8b7; font-size:12px; margin-bottom:3px; }
+.about-public-how li span { color:#aa9f8f; font-size:12px; line-height:1.7; }
+.about-public-disclaimer { padding:16px 18px; border-left:3px solid #b78b45; background:#17130e; color:#a99d8b; font-size:11px; line-height:1.8; }
+@media(max-width:800px) { .about-public-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .about-public-how { grid-template-columns:1fr; } }
+@media(max-width:560px) { .about-public-feature-grid { grid-template-columns:1fr; } .about-public-feature-grid article { padding:17px; } .about-public-heading h2 { font-size:30px; } }
+
+
+/* Trade selection and bulk deletion */
+.bulk-delete-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;padding:12px 16px;border:1px solid rgba(211,170,91,.35);border-radius:12px;background:rgba(211,170,91,.07);color:#f4dfb0}
+.bulk-delete-bar>span{font-weight:600;margin-right:auto}
+.bulk-delete-button{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,110,110,.55);background:rgba(170,35,35,.16);color:#ff9b9b;padding:9px 13px;border-radius:9px;cursor:pointer}
+.bulk-clear-button{border:1px solid rgba(211,170,91,.3);background:transparent;color:#d9bd83;padding:9px 13px;border-radius:9px;cursor:pointer}
+.select-column{width:42px;text-align:center}
+.select-column input{width:17px;height:17px;accent-color:#d7ad62;cursor:pointer}
+tr.trade-selected{background:rgba(215,173,98,.09)}
+@media(max-width:640px){.bulk-delete-bar{align-items:stretch}.bulk-delete-bar>span{width:100%}.bulk-delete-button,.bulk-clear-button{flex:1;justify-content:center}}
+
+
+/* Matching premium YODHA serif heading on login and signup */
+.authbox .auth-brand-title {
+  margin: 8px 0 12px;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(34px, 5vw, 46px);
+  line-height: 1.08;
+  letter-spacing: 3px;
+  font-weight: 800;
+  color: #fff0cf;
+  text-shadow: 0 3px 24px #d6ad6226;
+}
+.authbox .auth-brand-title .auth-brand-name {
+  display: block;
+  color: #fff0cf;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.authbox .auth-brand-title .auth-brand-subtitle {
+  display: block;
+  margin-top: 9px;
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: clamp(17px, 2.6vw, 23px);
+  font-weight: 800;
+  letter-spacing: 3px;
+  background: linear-gradient(90deg, #9c7136, #f3d58e, #c29348);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (max-width: 560px) {
+  .authbox .auth-brand-title { letter-spacing: 1.8px; }
+  .authbox .auth-brand-title .auth-brand-subtitle { letter-spacing: 1.8px; }
+}
