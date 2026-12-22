@@ -317,3 +317,28 @@ tr.trade-selected{background:rgba(215,173,98,.09)}
   .authbox .auth-brand-title { letter-spacing: 1.8px; }
   .authbox .auth-brand-title .auth-brand-subtitle { letter-spacing: 1.8px; }
 }
+
+
+/* ================= TRADE PLAN & REVIEW ================= */
+.plan-form { display:block; }
+.plan-section-title { margin:24px 0 13px; padding-bottom:9px; border-bottom:1px solid #493a26; color:var(--yodha-gold-bright); font:11px 'DM Mono',monospace; letter-spacing:1.1px; }
+.plan-form .formgrid { margin-bottom:8px; }
+.plan-form textarea { resize:vertical; line-height:1.5; }
+.plan-actions,.plan-card-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px; }
+.plan-count { color:var(--yodha-gold-bright); font:11px 'DM Mono',monospace; }
+.plan-list { display:grid; gap:12px; }
+.plan-card { padding:17px; border:1px solid #493a26; border-radius:10px; background:#100f0d; }
+.plan-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.plan-card-head h3 { margin:6px 0 4px; }
+.plan-card-head p,.plan-notes { color:#b7aa96; font-size:11px; line-height:1.65; }
+.plan-status { border:1px solid #6b542f; border-radius:20px; padding:5px 9px; color:#e7c98f; font:10px 'DM Mono',monospace; }
+.plan-status.completed { color:#8de0b2; border-color:#286343; }
+.plan-status.skipped { color:#b2b8c3; border-color:#555; }
+.plan-metrics { display:flex; flex-wrap:wrap; gap:9px 20px; margin:14px 0; padding:12px; background:#19150f; border-radius:7px; color:#a99d8b; font-size:10px; }
+.plan-metrics b { color:#f0d9a9; margin-left:4px; }
+.plan-notes { white-space:pre-wrap; margin:8px 0; }
+.plan-card-actions { justify-content:space-between; border-top:1px solid #30291f; padding-top:10px; }
+.plan-card-actions label { display:flex; align-items:center; gap:8px; color:#a99d8b; font-size:10px; }
+.plan-card-actions select { background:#0d0c0a; border:1px solid #493a26; border-radius:6px; color:#eee9df; padding:7px; font-size:10px; }
+.plan-empty { min-height:100px; }
+@media(max-width:600px) { .plan-card-head { flex-direction:column; } .plan-metrics { gap:8px 12px; } .plan-card-actions { align-items:flex-start; } }

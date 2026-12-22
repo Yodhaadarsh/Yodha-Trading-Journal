@@ -135,6 +135,47 @@ tradeSchema.index(
 const User = mongoose.model('User', userSchema);
 const Trade = mongoose.model('Trade', tradeSchema);
 
+const tradePlanSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  tradeDate: { type: Date, default: Date.now },
+  instrument: { type: String, required: true, maxlength: 40 },
+  marketBias: { type: String, default: 'Unclear / No trade', maxlength: 40 },
+  marketTrend: { type: String, default: '', maxlength: 500 },
+  emaContext: { type: String, default: '', maxlength: 500 },
+  vwapContext: { type: String, default: '', maxlength: 500 },
+  support: { type: String, default: '', maxlength: 100 },
+  resistance: { type: String, default: '', maxlength: 100 },
+  indiaVix: Number,
+  impliedVolatility: { type: String, default: '', maxlength: 200 },
+  pcr: { type: String, default: '', maxlength: 100 },
+  callOiWall: { type: String, default: '', maxlength: 100 },
+  putOiWall: { type: String, default: '', maxlength: 100 },
+  oiSignal: { type: String, default: '', maxlength: 1000 },
+  strategy: { type: String, default: '', maxlength: 100 },
+  optionType: { type: String, default: '', maxlength: 10 },
+  strike: { type: String, default: '', maxlength: 200 },
+  expiry: Date,
+  entry: Number,
+  stopLoss: Number,
+  target1: Number,
+  target2: Number,
+  quantity: Number,
+  maxRisk: Number,
+  riskReward: { type: String, default: '', maxlength: 30 },
+  adjustmentPlan: { type: String, default: '', maxlength: 2000 },
+  exitPlan: { type: String, default: '', maxlength: 2000 },
+  psychology: { type: String, default: 'Calm', maxlength: 50 },
+  notes: { type: String, default: '', maxlength: 3000 },
+  status: { type: String, enum: ['PLANNED', 'TAKEN', 'SKIPPED', 'COMPLETED'], default: 'PLANNED' },
+  outcome: { type: String, default: '', maxlength: 30 },
+  actualPnl: Number,
+  reviewNotes: { type: String, default: '', maxlength: 3000 }
+}, { timestamps: true });
+
+tradePlanSchema.index({ userId: 1, tradeDate: -1 });
+const TradePlan = mongoose.model('TradePlan', tradePlanSchema);
+
+
 // Google ID tokens are verified on the server; never trust a client-supplied email.
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -678,6 +719,103 @@ app.delete('/api/trades/:id', auth, async (req, res) => {
   });
 
   res.json({ deleted: r.deletedCount });
+});
+
+// ================= TRADE PLANS =================
+
+const planTextFields = [
+  'instrument', 'marketBias', 'marketTrend', 'emaContext', 'vwapContext',
+  'support', 'resistance', 'impliedVolatility', 'pcr', 'callOiWall',
+  'putOiWall', 'oiSignal', 'strategy', 'optionType', 'strike',
+  'riskReward', 'adjustmentPlan', 'exitPlan', 'psychology', 'notes',
+  'status', 'outcome', 'reviewNotes'
+];
+const planNumberFields = [
+  'indiaVix', 'entry', 'stopLoss', 'target1', 'target2',
+  'quantity', 'maxRisk', 'actualPnl'
+];
+
+function cleanPlanInput(body, isCreate = false) {
+  const out = {};
+  for (const key of planTextFields) {
+    if (Object.hasOwn(body, key)) {
+      const value = body[key];
+      out[key] = value == null ? '' : String(value).trim();
+    }
+  }
+  for (const key of planNumberFields) {
+    if (Object.hasOwn(body, key)) {
+      if (body[key] === '' || body[key] == null) out[key] = undefined;
+      else {
+        const value = Number(body[key]);
+        if (!Number.isFinite(value)) throw new Error(`Invalid ${key}`);
+        out[key] = value;
+      }
+    }
+  }
+  for (const key of ['tradeDate', 'expiry']) {
+    if (Object.hasOwn(body, key)) {
+      out[key] = body[key] ? new Date(body[key]) : null;
+      if (out[key] && Number.isNaN(out[key].getTime())) throw new Error(`Invalid ${key}`);
+    }
+  }
+  if (isCreate && !out.instrument) throw new Error('Instrument is required');
+  if (out.status && !['PLANNED', 'TAKEN', 'SKIPPED', 'COMPLETED'].includes(out.status)) {
+    throw new Error('Invalid plan status');
+  }
+  return out;
+}
+
+const asPlan = plan => {
+  const value = plan.toObject ? plan.toObject() : plan;
+  return { ...value, id: String(value._id) };
+};
+
+app.get('/api/trade-plans', auth, async (req, res) => {
+  try {
+    const rows = await TradePlan.find({ userId: req.user.id })
+      .sort({ tradeDate: -1, createdAt: -1 }).lean();
+    res.json(rows.map(row => ({ ...row, id: String(row._id) })));
+  } catch (error) {
+    res.status(500).json({ error: 'Could not load trade plans' });
+  }
+});
+
+app.post('/api/trade-plans', auth, async (req, res) => {
+  try {
+    const data = cleanPlanInput(req.body || {}, true);
+    const plan = await TradePlan.create({ ...data, userId: req.user.id });
+    res.status(201).json(asPlan(plan));
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Could not save trade plan' });
+  }
+});
+
+app.put('/api/trade-plans/:id', auth, async (req, res) => {
+  try {
+    const data = cleanPlanInput(req.body || {});
+    const plan = await TradePlan.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
+      { $set: data },
+      { new: true, runValidators: true }
+    );
+    if (!plan) return res.sendStatus(404);
+    res.json(asPlan(plan));
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Could not update trade plan' });
+  }
+});
+
+app.delete('/api/trade-plans/:id', auth, async (req, res) => {
+  try {
+    const result = await TradePlan.deleteOne({
+      _id: req.params.id,
+      userId: req.user.id
+    });
+    res.json({ deleted: result.deletedCount });
+  } catch {
+    res.status(400).json({ error: 'Could not delete trade plan' });
+  }
 });
 
 // ================= ANALYTICS =================

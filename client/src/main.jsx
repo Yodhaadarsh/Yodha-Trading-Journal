@@ -9,7 +9,7 @@ import {
 } from 'recharts';
 import {
   Activity, LayoutDashboard, BookOpen, ChartNoAxesCombined, Brain,
-  Settings, Plus, LogOut, RefreshCw, Upload, Trash2, Search, ShieldCheck, Info
+  Settings, Plus, LogOut, RefreshCw, Upload, Trash2, Search, ShieldCheck, Info, ClipboardList
 } from 'lucide-react';
 import './style.css';
 
@@ -64,6 +64,43 @@ function App() {
   const [pendingEmail, setPendingEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
+  const [plans, setPlans] = useState([]);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planForm, setPlanForm] = useState({
+    tradeDate: new Date().toISOString().slice(0, 10),
+    instrument: 'NIFTY',
+    marketBias: 'Bullish',
+    marketTrend: '',
+    emaContext: '',
+    vwapContext: '',
+    support: '',
+    resistance: '',
+    indiaVix: '',
+    impliedVolatility: '',
+    pcr: '',
+    callOiWall: '',
+    putOiWall: '',
+    oiSignal: '',
+    strategy: 'Directional - Defined Risk',
+    optionType: 'CE',
+    strike: '',
+    expiry: '',
+    entry: '',
+    stopLoss: '',
+    target1: '',
+    target2: '',
+    quantity: '',
+    maxRisk: '',
+    riskReward: '',
+    adjustmentPlan: '',
+    exitPlan: '',
+    psychology: 'Calm',
+    notes: '',
+    status: 'PLANNED',
+    outcome: '',
+    actualPnl: '',
+    reviewNotes: ''
+  });
 
   const [form, setForm] = useState({
     instrument: 'NIFTY',
@@ -129,6 +166,19 @@ function App() {
       if (e.message.includes('sign')) logout();
     }
   }
+
+  async function loadPlans() {
+    try {
+      const data = await api('/api/trade-plans');
+      setPlans(data);
+    } catch (e) {
+      setNotice(e.message || 'Could not load trade plans.');
+    }
+  }
+
+  useEffect(() => {
+    if (token && page === 'Trade Plan') loadPlans();
+  }, [token, page]);
 
   useEffect(() => {
     if (token) load();
@@ -382,6 +432,64 @@ function App() {
       setNotice(e.message || 'Could not delete selected trades.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function savePlan(e) {
+    e.preventDefault();
+    setPlanBusy(true);
+    try {
+      const payload = Object.fromEntries(
+        Object.entries(planForm).map(([key, value]) => [
+          key,
+          value === '' ? null : value
+        ])
+      );
+      await api('/api/trade-plans', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      setPlanForm({
+        ...planForm,
+        tradeDate: new Date().toISOString().slice(0, 10),
+        notes: '',
+        reviewNotes: '',
+        status: 'PLANNED',
+        outcome: '',
+        actualPnl: ''
+      });
+      await loadPlans();
+      setNotice('Trade plan saved to your YODHA journal.');
+    } catch (e) {
+      setNotice(e.message || 'Could not save trade plan.');
+    } finally {
+      setPlanBusy(false);
+    }
+  }
+
+  async function updatePlan(id, updates) {
+    try {
+      await api('/api/trade-plans/' + encodeURIComponent(id), {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+      await loadPlans();
+      setNotice('Trade plan updated.');
+    } catch (e) {
+      setNotice(e.message || 'Could not update trade plan.');
+    }
+  }
+
+  async function deletePlan(id) {
+    if (!confirm('Delete this trade plan?')) return;
+    try {
+      await api('/api/trade-plans/' + encodeURIComponent(id), {
+        method: 'DELETE'
+      });
+      await loadPlans();
+      setNotice('Trade plan deleted.');
+    } catch (e) {
+      setNotice(e.message || 'Could not delete trade plan.');
     }
   }
 
@@ -833,6 +941,7 @@ function App() {
   const nav = [
     ['Dashboard', LayoutDashboard],
     ['Trade Log', BookOpen],
+    ['Trade Plan', ClipboardList],
     ['Analytics', ChartNoAxesCombined],
     ['Mistake Tracker', Brain],
     ['AI Coach', Activity],
@@ -1195,6 +1304,100 @@ function App() {
               ))}
             </div>
           </section>
+        )}
+
+        {/* ================= TRADE PLAN & REVIEW ================= */}
+
+        {page === 'Trade Plan' && (
+          <>
+            <section className="panel">
+              <div className="panelhead">
+                <div>
+                  <h3>Trade Plan &amp; Review</h3>
+                  <p>Plan the risk before entry. Review the process after exit.</p>
+                </div>
+                <span className="plan-count">{plans.length} saved plans</span>
+              </div>
+              <div className="callout">
+                Record only market data you have personally verified. YODHA does not fetch live prices, option-chain data, OI, IV or India VIX here. Leave unknown fields blank; never treat estimates as live market facts.
+              </div>
+              <form className="plan-form" onSubmit={savePlan}>
+                <div className="plan-section-title">01 · Market context</div>
+                <div className="formgrid">
+                  <label>Trade date<input type="date" required value={planForm.tradeDate} onChange={e => setPlanForm({...planForm, tradeDate:e.target.value})} /></label>
+                  <label>Index / instrument<select value={planForm.instrument} onChange={e => setPlanForm({...planForm, instrument:e.target.value})}><option>NIFTY</option><option>BANKNIFTY</option><option>SENSEX</option><option>OTHER</option></select></label>
+                  <label>Market bias<select value={planForm.marketBias} onChange={e => setPlanForm({...planForm, marketBias:e.target.value})}><option>Bullish</option><option>Bearish</option><option>Sideways</option><option>Unclear / No trade</option></select></label>
+                  <label>Trend / structure<input value={planForm.marketTrend} placeholder="e.g. Higher highs, range-bound" onChange={e => setPlanForm({...planForm, marketTrend:e.target.value})} /></label>
+                  <label>EMA context<input value={planForm.emaContext} placeholder="e.g. Above 20/50 EMA" onChange={e => setPlanForm({...planForm, emaContext:e.target.value})} /></label>
+                  <label>VWAP context<input value={planForm.vwapContext} placeholder="Above / below / retest" onChange={e => setPlanForm({...planForm, vwapContext:e.target.value})} /></label>
+                  <label>Support<input value={planForm.support} placeholder="Verified level" onChange={e => setPlanForm({...planForm, support:e.target.value})} /></label>
+                  <label>Resistance<input value={planForm.resistance} placeholder="Verified level" onChange={e => setPlanForm({...planForm, resistance:e.target.value})} /></label>
+                  <label>India VIX<input type="number" step="any" value={planForm.indiaVix} onChange={e => setPlanForm({...planForm, indiaVix:e.target.value})} /></label>
+                  <label>Implied volatility (IV)<input value={planForm.impliedVolatility} placeholder="Value / source / timestamp" onChange={e => setPlanForm({...planForm, impliedVolatility:e.target.value})} /></label>
+                  <label>PCR<input value={planForm.pcr} onChange={e => setPlanForm({...planForm, pcr:e.target.value})} /></label>
+                  <label>Call OI wall<input value={planForm.callOiWall} onChange={e => setPlanForm({...planForm, callOiWall:e.target.value})} /></label>
+                  <label>Put OI wall<input value={planForm.putOiWall} onChange={e => setPlanForm({...planForm, putOiWall:e.target.value})} /></label>
+                  <label className="wide">OI / derivatives signal<input value={planForm.oiSignal} placeholder="Addition, unwinding, max pain context; note source/time" onChange={e => setPlanForm({...planForm, oiSignal:e.target.value})} /></label>
+                </div>
+
+                <div className="plan-section-title">02 · Strategy &amp; execution levels</div>
+                <div className="formgrid">
+                  <label>Strategy<select value={planForm.strategy} onChange={e => setPlanForm({...planForm, strategy:e.target.value})}><option>Directional - Defined Risk</option><option>Debit Spread</option><option>Credit Spread</option><option>Iron Condor</option><option>Iron Fly</option><option>Hedged Futures</option><option>Other</option><option>No Trade</option></select></label>
+                  <label>Option type<select value={planForm.optionType} onChange={e => setPlanForm({...planForm, optionType:e.target.value})}><option>CE</option><option>PE</option><option>N/A</option></select></label>
+                  <label>Strike / legs<input value={planForm.strike} placeholder="Strike or multi-leg details" onChange={e => setPlanForm({...planForm, strike:e.target.value})} /></label>
+                  <label>Expiry<input type="date" value={planForm.expiry} onChange={e => setPlanForm({...planForm, expiry:e.target.value})} /></label>
+                  <label>Planned entry<input type="number" step="any" value={planForm.entry} onChange={e => setPlanForm({...planForm, entry:e.target.value})} /></label>
+                  <label>Stop loss<input type="number" step="any" value={planForm.stopLoss} onChange={e => setPlanForm({...planForm, stopLoss:e.target.value})} /></label>
+                  <label>Target 1<input type="number" step="any" value={planForm.target1} onChange={e => setPlanForm({...planForm, target1:e.target.value})} /></label>
+                  <label>Target 2<input type="number" step="any" value={planForm.target2} onChange={e => setPlanForm({...planForm, target2:e.target.value})} /></label>
+                  <label>Quantity / lots<input type="number" min="0" step="any" value={planForm.quantity} onChange={e => setPlanForm({...planForm, quantity:e.target.value})} /></label>
+                  <label>Maximum planned risk (₹)<input type="number" min="0" step="any" value={planForm.maxRisk} onChange={e => setPlanForm({...planForm, maxRisk:e.target.value})} /></label>
+                  <label>Planned risk : reward<input value={planForm.riskReward} placeholder="e.g. 1:2" onChange={e => setPlanForm({...planForm, riskReward:e.target.value})} /></label>
+                  <label className="wide">Adjustment plan<textarea rows="2" value={planForm.adjustmentPlan} placeholder="When and why will you adjust, hedge or reduce?" onChange={e => setPlanForm({...planForm, adjustmentPlan:e.target.value})} /></label>
+                  <label className="wide">Exit plan<textarea rows="2" value={planForm.exitPlan} placeholder="Stop, targets, time-based exit and invalidation conditions" onChange={e => setPlanForm({...planForm, exitPlan:e.target.value})} /></label>
+                </div>
+
+                <div className="plan-section-title">03 · Discipline &amp; post-trade review</div>
+                <div className="formgrid">
+                  <label>Mindset<select value={planForm.psychology} onChange={e => setPlanForm({...planForm, psychology:e.target.value})}><option>Calm</option><option>Confident</option><option>Hesitant</option><option>FOMO</option><option>Frustrated</option><option>Revenge mode</option><option>Fatigued</option></select></label>
+                  <label>Plan status<select value={planForm.status} onChange={e => setPlanForm({...planForm, status:e.target.value})}><option>PLANNED</option><option>TAKEN</option><option>SKIPPED</option><option>COMPLETED</option></select></label>
+                  <label>Outcome<select value={planForm.outcome} onChange={e => setPlanForm({...planForm, outcome:e.target.value})}><option value="">Not reviewed</option><option>Win</option><option>Loss</option><option>Breakeven</option><option>No trade</option></select></label>
+                  <label>Actual P&amp;L (₹)<input type="number" step="any" value={planForm.actualPnl} onChange={e => setPlanForm({...planForm, actualPnl:e.target.value})} /></label>
+                  <label className="wide">Pre-trade thesis / notes<textarea rows="3" value={planForm.notes} placeholder="Why is this setup valid? What would invalidate it?" onChange={e => setPlanForm({...planForm, notes:e.target.value})} /></label>
+                  <label className="wide">Post-trade review<textarea rows="3" value={planForm.reviewNotes} placeholder="Did you follow the plan? What worked, what did not, and what will change next time?" onChange={e => setPlanForm({...planForm, reviewNotes:e.target.value})} /></label>
+                </div>
+                <div className="plan-actions">
+                  <button className="primary" disabled={planBusy}>{planBusy ? 'Saving plan…' : 'Save trade plan'}</button>
+                  <button type="button" className="ghost" onClick={() => setPlanForm({...planForm, notes:'', reviewNotes:'', status:'PLANNED', outcome:'', actualPnl:''})}>Clear notes &amp; review</button>
+                </div>
+              </form>
+            </section>
+
+            <section className="panel">
+              <div className="panelhead"><div><h3>Saved plans</h3><p>Your plans are private to your signed-in account.</p></div><button className="ghost" onClick={loadPlans}>Refresh</button></div>
+              {plans.length ? (
+                <div className="plan-list">
+                  {plans.map(p => (
+                    <article className="plan-card" key={p.id}>
+                      <div className="plan-card-head">
+                        <div><span className="eyebrow">{new Date(p.tradeDate || p.createdAt).toLocaleDateString('en-IN')}</span><h3>{p.instrument} · {p.marketBias}</h3><p>{p.strategy} · {p.optionType || 'N/A'} {p.strike || ''}</p></div>
+                        <span className={`plan-status ${String(p.status || 'PLANNED').toLowerCase()}`}>{p.status || 'PLANNED'}</span>
+                      </div>
+                      <div className="plan-metrics">
+                        <span>Entry <b>{p.entry ?? '—'}</b></span><span>SL <b>{p.stopLoss ?? '—'}</b></span><span>Target <b>{p.target1 ?? '—'}</b></span><span>Max risk <b>{p.maxRisk == null ? '—' : money(p.maxRisk)}</b></span><span>R:R <b>{p.riskReward || '—'}</b></span>
+                      </div>
+                      {p.notes && <p className="plan-notes">{p.notes}</p>}
+                      {p.reviewNotes && <p className="plan-notes"><b>Review:</b> {p.reviewNotes}</p>}
+                      <div className="plan-card-actions">
+                        <label>Status <select value={p.status || 'PLANNED'} onChange={e => updatePlan(p.id, {status:e.target.value})}><option>PLANNED</option><option>TAKEN</option><option>SKIPPED</option><option>COMPLETED</option></select></label>
+                        <button className="iconbtn danger" onClick={() => deletePlan(p.id)}><Trash2 size={16}/> Delete</button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : <div className="empty plan-empty">No trade plans yet. Create your first plan above.</div>}
+            </section>
+          </>
         )}
 
         {/* ================= AI COACH ================= */}
