@@ -23,6 +23,9 @@ const API = (import.meta.env.VITE_API_URL || (
     : 'https://yodha-trading-api.onrender.com'
 )).replace(/\/$/, '');
 
+// Keep this path identical to the Express backend routes in server/src/index.js.
+const TRADE_PLANS_API = '/api/trade-plans';
+
 const mistakes = [
   'Clean', 'FOMO / Chasing', 'Late Entry', 'Early Entry',
   'No Setup / Impulsive Entry', 'Wrong Entry Trigger',
@@ -169,7 +172,7 @@ function App() {
 
   async function loadPlans() {
     try {
-      const data = await api('/api/trade-plans');
+      const data = await api(TRADE_PLANS_API);
       setPlans(data);
     } catch (e) {
       setNotice(e.message || 'Could not load trade plans.');
@@ -445,7 +448,7 @@ function App() {
           value === '' ? null : value
         ])
       );
-      await api('/api/trade-plans', {
+      await api(TRADE_PLANS_API, {
         method: 'POST',
         body: JSON.stringify(payload)
       });
@@ -469,7 +472,7 @@ function App() {
 
   async function updatePlan(id, updates) {
     try {
-      await api('/api/trade-plans/' + encodeURIComponent(id), {
+      await api(TRADE_PLANS_API + '/' + encodeURIComponent(id), {
         method: 'PUT',
         body: JSON.stringify(updates)
       });
@@ -483,7 +486,7 @@ function App() {
   async function deletePlan(id) {
     if (!confirm('Delete this trade plan?')) return;
     try {
-      await api('/api/trade-plans/' + encodeURIComponent(id), {
+      await api(TRADE_PLANS_API + '/' + encodeURIComponent(id), {
         method: 'DELETE'
       });
       await loadPlans();
